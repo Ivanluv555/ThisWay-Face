@@ -1,8 +1,8 @@
 # 本地高保真触屏 Demo（Task 8.1）
 
-*Scenic Area Guidance & Crowd Evacuation Robot* 的游客面板演示实现：一台模拟机器人、一个模拟缆车排队终端、一段获批的 50 m 引导路线。界面为英文，本说明为工程说明（中文）。
+*Scenic Area Guidance & Crowd Evacuation Robot* 的游客面板演示实现：重庆南山植物园的两个门、一个模拟入园排队终端，以及一台只引导 50 m 到交接点的模拟机器人。游客面板和演示者控制台默认使用英文，均可切换为简体中文。
 
-面板以 **420 × 588 CSS px（1 : 1.4 竖向）** 渲染，对应 Task 6.1 的 300 × 420 mm 竖向屏幕比例；截图按 2 倍设备像素导出为 840 × 1176 px。页眉的 `SIMULATION` 徽标与页脚 `Simulated data · no live services` 在每个界面常驻。
+游客面板以 **640 × 480 CSS px（4:3 横屏）** 为基准，截图按 2 倍设备像素导出为 **1280 × 960 px**。窗口较小时面板保持 4:3，内容改为单列并可在面板内滚动。页眉的 `SIMULATION` 徽标与页脚 `Simulated data · no live services` 在每个界面常驻。演示者控制台保留原布局。
 
 ## 1. 目录
 
@@ -48,7 +48,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m playwright install chromium   # 若下载不可用，脚本会自动退回系统 Edge/Chrome
 ```
 
-首次安装后完全离线运行：不依赖微信登录、在线地图、天气服务、远程数据库或实体设备；页面、地图、字体全部来自本地文件。
+首次安装后完全离线运行：不依赖微信登录、在线地图服务、天气服务、远程数据库或实体设备。底图在本地渲染 [OpenStreetMap 的园区边界](https://www.openstreetmap.org/way/249650768)和[南山公园路](https://www.openstreetmap.org/way/412587731)的简化几何。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 ODbL 1.0。
 
 ### 2.1 独立运行（不依赖 ThisWay 仓库）
 
@@ -58,7 +58,7 @@ python -m venv .venv
 * 上游只在本机检出，用于**核对**副本是否一致（`Get-FileHash`），不是运行前提；
 * 出处、提交号、四个文件的 sha256 与升级步骤见 [vendor/cidi_model/PROVENANCE.md](vendor/cidi_model/PROVENANCE.md)。
 
-已实测：把 `face/` 复制到 `%TEMP%\face-standalone`（父目录无 `backend/`）后，16 项单测通过，`server.py` 在 8781 端口启动，`/api/state` 返回 Lake Garden 9.36 / Hill Lookout 0.57，`tools/verify_demo.py` 17/17 通过，`absolute_path` 指向该临时目录。
+原版 Demo 已在父目录无 `backend/` 的临时目录验证过独立运行。新版仍使用同一份内置算法，新增的 OSM 底图也随项目一同复制。
 
 ## 3. 启动
 
@@ -75,9 +75,11 @@ python -m venv .venv
 
 两个页面共享同一份演示状态，演示者改场景时游客面板 700 ms 内跟随刷新。
 
+在任一页面的顶部选择 **Language → 简体中文** 或 **语言 → English**，无需刷新。浏览器会记住选择，同一浏览器已打开的两个页面也会同步切换；演示状态不变。翻译词条在 `web/i18n-visitor.js`、`web/i18n-presenter.js` 和 `web/i18n-messages.js` 中，原始算法 JSON 和接口仍保留原样，便于调试。
+
 ## 4. 初始场景与重置
 
-初始状态：晴（Clear, 21 °C）、缆车队列 24 人、读数新鲜、伞仓 4/6 有伞（槽位 3、6 为空）、引导空闲、无检修、算法在线。
+初始状态：晴（Clear, 21 °C）、入园队列 24 人、读数新鲜、伞仓 4/6 有伞（槽位 3、6 为空）、引导空闲、无检修、算法在线。
 
 重置方式：
 
@@ -90,8 +92,8 @@ python -m venv .venv
 ## 5. 演示路径（约 3 分钟）
 
 1. 演示者视图点 **Reset demo**，再点 **Refresh reading**。
-2. 打开游客面板：看到缆车队列 `24 people in line`、`Estimated wait 8–12 min`、`Last updated HH:MM`；推荐 `Lake Garden`（`6-minute walk`、`Low crowd · 10% of capacity`）与理由 *"Lake Garden has more spare capacity and is a 6-minute walk."*；备选 `Hill Lookout`（12 分钟、Busy 35%）；底部保留 **Stay at Cable Car** / **Map** / **Staff**。
-3. 点 **Choose Lake Garden** → **Guide me to the junction**：确认页写明机器人只带到岔路口（50 m）→ **Start guided section** → 进度条 0→50 m（可随时 **Cancel guided section**）→ 抵达显示 `Guided section complete`、地图标注当前位置 / 引导终点 / 最终目的地 → **Continue on foot** 进入步行地图。
+2. 打开游客面板：入园队列显示 `24 people in line`、`Estimated wait 8–12 min` 和更新时间；推荐 `Main Gate`（大门，6 分钟，模拟拥挤度 10%），备选 `Gate 2`（二号门，12 分钟，模拟拥挤度 35%）。点 **Map** 可同时查看两个门，算法暂不可用时地图仍可打开。
+3. 点 **Choose Main Gate**（也可选二号门）→ **Guide me to the junction** → **Start guided section**。机器人模拟行进 50 m 到交接点，可随时取消；抵达后点 **Continue on foot**，地图会突出显示所选的门。
 4. 演示者打开 **Rain** → 首页天气区出现 **Borrow umbrella ›**（原有路线按钮仍在）；进入伞仓 → **Borrow an umbrella**：分配有伞槽；演示者点 **Simulate umbrella removed (slot n)** → 面板出现 **Confirm removal**，点一次扣库存（4→3），再点同一按钮提示 `Already recorded — stock unchanged.` → **Done**。
 5. **Return an umbrella**：分配空槽；演示者点 **Simulate latch closed + umbrella detected (slot n)** → **Confirm return** → 库存恢复（3→4）。
 6. 其它可演示：**Stale queue reading**（隐藏区间，显示 `Queue update pending`，地图与工作人员入口保留）、**Umbrella bay maintenance**（禁用新引导；引导中会暂停移动，解除后自动续跑）、**Algorithm outage**（首页显示推荐暂不可用，地图入口仍可用，演示者视图显示具体错误）。
@@ -110,40 +112,44 @@ python -m venv .venv
 | 许可证 | Apache-2.0（副本自带 `vendor/cidi_model/LICENSE`，与仓库根 LICENSE 逐字节相同） |
 | 运行期指纹 | `predictor.py` 的 sha256 `40f7554614c368fb8dba5b1dbafcfb0c9cf221aea96c930614f45c05396ecd6f`，在演示者视图与 `/api/state` 中回显 |
 
-**确定性样例**（下一小时人数为仿真直接给出的预测输入）：
+**确定性样例**（坐标为 WGS84，下一小时人数为模拟输入）：
 
 | id | 地点 | 纬度 | 经度 | 下一小时人数 | 容量 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Cable Car | 30.000 | 110.000 | 90 | 100 |
-| 2 | Lake Garden | 30.000 | 110.004 | 10 | 100 |
-| 3 | Hill Lookout | 30.000 | 110.010 | 35 | 100 |
+| 1 | Garden kiosk（模拟终端） | 29.5565768 | 106.6235724 | 90 | 100 |
+| 2 | Main Gate（大门） | 29.5593808 | 106.6264089 | 10 | 100 |
+| 3 | Gate 2（二号门） | 29.5577214 | 106.6205962 | 35 | 100 |
 
-**实测输出**（源地点 Cable Car，按上游返回顺序）：
+两个门的点位由用户提供的 GCJ‑02 坐标（大门 `29.556501, 106.630133`；二号门 `29.554835, 106.624310`）转换而来，并非 OpenStreetMap 的门点标签。地图和算法共用 `algorithm.locations` 中的 WGS84 坐标。
+
+**实测输出**（源地点 Garden kiosk，按上游返回顺序）：
 
 | 排名 | 候选项 | `expectedTransferFlow`（原始值） | 两位小数 | coupon | finalProb | 余量 | 距离 km |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Lake Garden | 9.3577 | **9.36** | 47.4038 | 0.1040 | 40 | 0.385 |
-| 2 | Hill Lookout | 0.5742 | **0.57** | 15.8365 | 0.0064 | 15 | 0.963 |
+| 1 | Main Gate | 8.9809 | **8.98** | 47.1190 | 0.0998 | 40 | 0.415 |
+| 2 | Gate 2 | 0.8719 | **0.87** | 18.0286 | 0.0097 | 15 | 0.315 |
 
-分流前后：Cable Car 90.00 → 80.07（CI 9.0 → 8.0068），Lake Garden 10.00 → 19.36，Hill Lookout 35.00 → 35.57。与报告给出的 9.36 / 0.57 一致。
-
-界面只读算法返回值：目的地顺序、拥挤百分比、余量与理由文字都由返回数据生成，没有把 9.36 / 0.57 写进成功响应。把 Lake Garden 的下一小时人数从 10 改成 60（演示者视图输入框回车即重算）后，Lake Garden 余量归零，接口只返回 Hill Lookout，首页随之更新。
+界面仍按算法返回值生成推荐。把 Main Gate 的下一小时人数从 10 改成 60（演示者视图输入框回车即重算）后，大门不再有可分流余量，算法只推荐 Gate 2；地图仍标出两个门。
 
 ## 7. 可配置演示参数（`config/demo.json`）
 
 | 键 | 含义 | 默认 |
 | --- | --- | --- |
+| `screen.css_width` / `css_height` / `pixel_ratio` | 面板基准尺寸与截图倍率；宽高须保持 4:3 | 640 / 480 / 2 |
 | `queue.fresh_window_minutes` | 读数新鲜度阈值，超过即视为过期 | 5 |
 | `queue.service_rate_per_min` | 模拟服务速率区间，决定等待区间 | [2, 3] |
 | `queue.long_wait_minutes` | 触发“长等待”提示的阈值 | 15 |
 | `queue.low_crowd_percent` / `high_crowd_percent` | 拥挤程度分档 | 30 / 65 |
 | `walking_routes.<id>.minutes` / `distance_m` | 单独配置的模拟步行路线 | 2→6 min/430 m，3→12 min/950 m |
 | `guidance.route_m` / `speed_mps` / `segments` | 引导段长度、演示速度 | 50 m / 5 m·s⁻¹ / 5 |
+| `guidance.junction` | 模拟交接点的 WGS84 坐标 | 29.5569488, 106.6238126 |
 | `umbrella_bay.initial_slots` | 6 个槽位初始库存 | 1/2/4/5 有伞 |
 | `algorithm.locations[].next_hour_flow` | 仿真提供的下一小时预测人数 | 90 / 10 / 35 |
-| `algorithm.regression_reference` | 演示者视图回归核对基准 | 9.36 / 0.57 |
+| `algorithm.regression_reference` | 演示者视图回归核对基准 | 8.98 / 0.87 |
 
 ## 8. 交付图片
+
+目录中现有图片及验收记录是原 Task 8.1 场景的存档；按下方命令可用南山植物园场景重新生成图片。
 
 | 报告图位 | 文件 | 内容 |
 | --- | --- | --- |
@@ -160,13 +166,13 @@ python -m venv .venv
 # 指定浏览器：--channel msedge / --channel chrome
 ```
 
-脚本会先重置演示，再通过演示者视图点击 Rain / 传感器信号，用 Playwright 以 420×588、2x 抓取面板，最后用 Pillow 拼接并加英文图注。
+脚本会先重置演示，从接口读取面板尺寸与像素倍率（默认 640 × 480、2x），再用 Playwright 抓取面板，最后用 Pillow 拼接并加英文图注。
 
 > 本次环境中 `playwright install chromium` 的浏览器包下载未能完成（约 780 MB 下载中断、缺 `chrome-headless-shell.exe`），脚本按内置顺序退回系统 Microsoft Edge 158 完成抓取，因此上面三张图来自同一次可在任意浏览器复现的演示。有 Chromium 包时脚本优先使用内置 Chromium。
 
-## 9. 实测记录（单次运行）
+## 9. 原 Task 8.1 实测存档
 
-服务以 `python server.py` 启动，浏览器与脚本在同一进程上操作；`tools/verify_demo.py` 实测 17/17 通过，`screenshots/verification.json` 保存了完整输出。
+下列是旧场景的验收记录；新版算法样例见第 6 节。原版 `tools/verify_demo.py` 的 17 项验收输出保存在 `screenshots/verification.json`。
 
 * 算法：Cable Car 90 → Lake Garden 9.36、Hill Lookout 0.57（原始 9.3577 / 0.5742），顺序 `['Lake Garden', 'Hill Lookout']`；把 Lake Garden 改成 60 后只返回 `['Hill Lookout']`。
 * 队列：24 人 ÷ 2–3 人/分 → `Estimated wait 8–12 min`；标为过期后 `wait_low` 变 `null`，显示 `Queue update pending`（8.0 min 前读数）。
@@ -179,18 +185,18 @@ python -m venv .venv
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v   # 16 项，离线
-.\.venv\Scripts\python.exe tools\verify_demo.py --json screenshots\verification.json
+.\.venv\Scripts\python.exe tools\verify_demo.py
 ```
 
-`verify_demo.py` 对运行中的服务执行 17 项验收（实测 17/17 通过）：算法回归值、默认等待区间、理由文案、改人数后重算、数据过期、算法不可用回退、取消引导、检修暂停与续跑、检修禁用引导、借还伞各一次并重复确认、无伞入口隐藏。结果见 `screenshots/verification.json`。
+`verify_demo.py` 对运行中的服务执行 17 项验收：算法回归值、默认等待区间、理由文案、改人数后重算、数据过期、算法不可用回退、取消引导、检修暂停与续跑、检修禁用引导、借还伞各一次并重复确认、无伞入口隐藏。如需保留原 Task 8.1 验收存档，请给 `--json` 指定不同的输出路径或不指定该选项。
 
 ## 11. 已知限制
 
 * **单演示会话**：状态存在单个进程内存里，多台设备共享同一台“机器人”，不支持多游客并发；重启即复位。
 * **引导进度按服务器时钟推进**，在浏览器轮询时刷新；关闭页面不会停止计时。
 * **伞仓为纯模拟**：传感器信号由演示者视图触发，无实体锁扣或 RFID；6 个槽位固定为 2 × 3。
-* **队列读数只覆盖缆车站**（一个终端一条读数），其余地点只显示预测拥挤程度；读取失败时按过期处理。
-* **路线与地图为示意**：50 m / 5 m·s⁻¹ 是为演示加速的数值，地图是本地 SVG 示意图，不是真实地理数据。
+* **队列读数只覆盖模拟入园终端**，两个门只显示模拟预测拥挤度；读取失败时按过期处理。
+* **底图是真实地理数据的简化版本，路线不是实地导航**：终端、交接点、50 m 引导段、步行线与步行时长均为演示设定，不代表实际通行条件或开放状态。
 * **上游依赖较重**：为直接 `import` 上游 `predictor.py`，需安装 torch / pandas / scikit-learn（首次下载数百 MB）；演示只用确定性样例输入，不接真实预测调度或数据库。
 * **队列读数会自然过期**：默认 5 分钟新鲜度阈值也作用于真实时间，演示超过 5 分钟未刷新时首页会自动切到 `Queue update pending`（这是阈值在起作用，不是故障）；点 **Refresh reading** 即恢复。
 * 等待区间按“人数 ÷ 服务速率”取整上界计算，未考虑排队约束下的随机波动。

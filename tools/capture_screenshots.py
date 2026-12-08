@@ -3,10 +3,10 @@
     python tools/capture_screenshots.py                     # server must be running
     python tools/capture_screenshots.py --base http://127.0.0.1:9000
 
-The visitor panel is captured at 420 x 588 CSS px with a 2x device scale
-(1:1.4 portrait, the Task 6.1 300 x 420 mm reference ratio). Scenario
-switches and sensor signals are clicked on the presenter console, so a single
-run reproduces the whole demo: queue -> Lake Garden -> map handover -> rain ->
+The visitor panel is captured at the configured screen dimensions and pixel
+ratio (640 x 480 CSS px at 2x by default). Scenario switches and sensor
+signals are clicked on the presenter console, so a single
+run reproduces the whole demo: queue -> recommended gate -> map handover -> rain ->
 borrow -> return.
 """
 from __future__ import annotations
@@ -24,10 +24,6 @@ from playwright.sync_api import Page, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / "screenshots"
 RAW = SHOTS / "raw"
-
-PANEL_W, PANEL_H = 420, 588
-SCALE = 2
-
 
 def api(base: str, path: str, payload: Dict[str, Any] | None = None) -> Dict[str, Any]:
     url = base + path
@@ -118,17 +114,18 @@ def main() -> int:
     SHOTS.mkdir(parents=True, exist_ok=True)
     RAW.mkdir(parents=True, exist_ok=True)
 
-    api(base, "/api/presenter/reset", {})
+    screen = api(base, "/api/presenter/reset", {})["visitor"]["screen"]
+    panel_w, panel_h, scale = screen["css_width"], screen["css_height"], screen["pixel_ratio"]
     api(base, "/api/presenter/queue/refresh", {})
 
     with sync_playwright() as playwright:
         browser = launch_browser(playwright, args.channel)
 
-        phone = browser.new_context(
-            viewport={"width": PANEL_W, "height": PANEL_H},
-            device_scale_factor=SCALE,
+        visitor_context = browser.new_context(
+            viewport={"width": panel_w, "height": panel_h},
+            device_scale_factor=scale,
         )
-        visitor = phone.new_page()
+        visitor = visitor_context.new_page()
         visitor.goto(f"{base}/", wait_until="networkidle")
         visitor.wait_for_selector("#view-home.active")
 
@@ -149,7 +146,7 @@ def main() -> int:
         )
 
         # ── Figure 2: guidance confirmation and handover ───────────────────
-        visitor.get_by_role("button", name="Choose Lake Garden").click()
+        visitor.locator('#destinations .primary button[data-act="select"]').click()
         visitor.wait_for_selector("#view-destination.active")
         visitor.get_by_role("button", name="Guide me to the junction").click()
         visitor.wait_for_selector("#view-confirm.active")
@@ -218,7 +215,7 @@ def main() -> int:
         manifest = {
             "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "base_url": base,
-            "panel": {"css_width": PANEL_W, "css_height": PANEL_H, "device_scale_factor": SCALE},
+            "panel": {"css_width": panel_w, "css_height": panel_h, "device_scale_factor": scale},
             "figures": [
                 "screenshots/figure1-destination-choice.png",
                 "screenshots/figure2-guidance-handover.png",

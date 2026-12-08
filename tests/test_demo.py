@@ -24,7 +24,7 @@ def make_world(speed_mps: float = 500.0) -> demo_world.DemoWorld:
 
 
 class UpstreamAlgorithmTest(unittest.TestCase):
-    def test_sample_matches_task_8_1_reference(self):
+    def test_nanshan_sample_matches_regression_reference(self):
         result = algorithm_bridge.recommend(
             CONFIG["algorithm"]["locations"],
             {1: 90.0, 2: 10.0, 3: 35.0},
@@ -32,11 +32,11 @@ class UpstreamAlgorithmTest(unittest.TestCase):
             1,
         )
         by_name = {c["title"]: c for c in result["candidates"]}
-        self.assertEqual(result["ranking"], ["Lake Garden", "Hill Lookout"])
-        self.assertAlmostEqual(by_name["Lake Garden"]["expected_transfer_flow"], 9.3577, places=4)
-        self.assertAlmostEqual(by_name["Lake Garden"]["expected_transfer_flow_2dp"], 9.36, places=2)
-        self.assertAlmostEqual(by_name["Hill Lookout"]["expected_transfer_flow"], 0.5742, places=4)
-        self.assertAlmostEqual(by_name["Hill Lookout"]["expected_transfer_flow_2dp"], 0.57, places=2)
+        self.assertEqual(result["ranking"], ["Main Gate", "Gate 2"])
+        self.assertAlmostEqual(by_name["Main Gate"]["expected_transfer_flow"], 8.9809, places=4)
+        self.assertAlmostEqual(by_name["Main Gate"]["expected_transfer_flow_2dp"], 8.98, places=2)
+        self.assertAlmostEqual(by_name["Gate 2"]["expected_transfer_flow"], 0.8719, places=4)
+        self.assertAlmostEqual(by_name["Gate 2"]["expected_transfer_flow_2dp"], 0.87, places=2)
         self.assertEqual(result["policy"]["class"], "DiversionPolicy()")
 
     def test_changed_flow_changes_the_ranking(self):
@@ -46,8 +46,7 @@ class UpstreamAlgorithmTest(unittest.TestCase):
             {1: 100.0, 2: 100.0, 3: 100.0},
             1,
         )
-        # Lake Garden has no spare capacity left, so only Hill Lookout is offered.
-        self.assertEqual([c["title"] for c in result["candidates"]], ["Hill Lookout"])
+        self.assertEqual([c["title"] for c in result["candidates"]], ["Gate 2"])
 
 
 class QueueTerminalTest(unittest.TestCase):
@@ -73,19 +72,29 @@ class DestinationTest(unittest.TestCase):
         config["algorithm"]["locations"][2]["open"] = False
         world = demo_world.DemoWorld(config)
         rec = world.snapshot()["visitor"]["recommendation"]
-        self.assertEqual(rec["primary"]["title"], "Lake Garden")
+        self.assertEqual(rec["primary"]["title"], "Main Gate")
         self.assertEqual(rec["alternatives"], [])
 
     def test_primary_reason_uses_spare_capacity_and_walk(self):
         world = make_world()
         rec = world.snapshot()["visitor"]["recommendation"]
-        self.assertEqual(rec["reason"], "Lake Garden has more spare capacity and is a 6-minute walk.")
+        self.assertEqual(rec["reason"], "Main Gate has more spare capacity and is a 6-minute walk.")
 
-    def test_failed_model_call_keeps_the_map_path(self):
-        world = make_world()
-        visitor = world.set_scenario({"outage": True})["visitor"]
+    def test_failed_model_call_keeps_gate_positions_and_demo_availability(self):
+        config = copy.deepcopy(CONFIG)
+        config["algorithm"]["locations"][2]["open"] = False
+        world = demo_world.DemoWorld(config)
+        snapshot = world.set_scenario({"outage": True})
+        visitor = snapshot["visitor"]
         self.assertEqual(visitor["recommendation"]["status"], "unavailable")
         self.assertIn("outage", visitor["recommendation"]["error"].lower())
+        area = visitor["map"]
+        gates = [loc for loc in area["locations"] if loc["id"] != area["source_id"]]
+        model_inputs = {loc["id"]: loc for loc in snapshot["presenter"]["inputs"]["locations"]}
+        self.assertEqual([(gate["title"], gate["open"]) for gate in gates], [("Main Gate", True), ("Gate 2", False)])
+        for gate in gates:
+            model_input = model_inputs[gate["id"]]
+            self.assertEqual((gate["latitude"], gate["longitude"]), (model_input["latitude"], model_input["longitude"]))
 
 
 class GuidanceTest(unittest.TestCase):

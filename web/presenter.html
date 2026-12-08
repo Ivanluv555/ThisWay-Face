@@ -3,99 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Presenter console · Scenic Area Guidance Robot</title>
+<title data-i18n>Presenter console · Scenic Area Guidance Robot</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="console">
-  <h1>Presenter console — Scenic Area Guidance Robot</h1>
+  <header class="console-heading">
+    <h1 data-i18n>Presenter console — Scenic Area Guidance Robot</h1>
+    <label class="language-picker">
+      <span data-i18n>Language</span><select data-language>
+        <option value="en" lang="en">English</option>
+        <option value="zh-CN" lang="zh-CN">简体中文</option>
+      </select>
+    </label>
+  </header>
   <p class="lead">
-    Scenario switches, model inputs and the umbrella-bay sensor simulator. Everything is simulated.
-    <a href="/" target="_blank" rel="noreferrer">Open the visitor panel ↗</a>
+    <span data-i18n>Scenario switches, model inputs and the umbrella-bay sensor simulator. Everything is simulated.</span>
+    <a href="/" target="_blank" rel="noreferrer" data-i18n>Open the visitor panel ↗</a>
   </p>
 
   <div class="console-grid">
     <section class="panel">
-      <h2>Scenario</h2>
+      <h2 data-i18n>Scenario</h2>
       <div class="switch-row">
-        <div>Rain<small class="hint">Rain shows the umbrella entry on the visitor panel</small></div>
-        <button class="switch" id="sw-rain" aria-pressed="false" aria-label="Toggle rain"></button>
+        <div><span data-i18n>Rain</span><small class="hint" data-i18n>Rain shows the umbrella entry on the visitor panel</small></div>
+        <button class="switch" id="sw-rain" aria-pressed="false" aria-label="Toggle rain" data-i18n-aria></button>
       </div>
       <div class="switch-row">
-        <div>Stale queue reading<small class="hint">Hides the wait range behind “Queue update pending”</small></div>
-        <button class="switch" id="sw-stale" aria-pressed="false" aria-label="Toggle stale queue"></button>
+        <div><span data-i18n>Stale queue reading</span><small class="hint" data-i18n>Hides the wait range behind “Queue update pending”</small></div>
+        <button class="switch" id="sw-stale" aria-pressed="false" aria-label="Toggle stale queue" data-i18n-aria></button>
       </div>
       <div class="switch-row">
-        <div>Umbrella bay maintenance<small class="hint">Disables guidance and umbrella operations; pauses a running guided section</small></div>
-        <button class="switch" id="sw-maint" aria-pressed="false" aria-label="Toggle maintenance"></button>
+        <div><span data-i18n>Umbrella bay maintenance</span><small class="hint" data-i18n>Disables guidance and umbrella operations; pauses a running guided section</small></div>
+        <button class="switch" id="sw-maint" aria-pressed="false" aria-label="Toggle maintenance" data-i18n-aria></button>
       </div>
       <div class="switch-row">
-        <div>Algorithm outage<small class="hint">Forces the recommendation call to fail</small></div>
-        <button class="switch" id="sw-outage" aria-pressed="false" aria-label="Toggle algorithm outage"></button>
+        <div><span data-i18n>Algorithm outage</span><small class="hint" data-i18n>Forces the recommendation call to fail</small></div>
+        <button class="switch" id="sw-outage" aria-pressed="false" aria-label="Toggle algorithm outage" data-i18n-aria></button>
       </div>
 
-      <h3>Queue terminal</h3>
-      <div class="field"><label for="queue-count">People in line</label><input type="number" id="queue-count" min="0" max="500" step="1"></div>
+      <h3 data-i18n>Queue terminal</h3>
+      <div class="field"><label for="queue-count" data-i18n>People in line</label><input type="number" id="queue-count" min="0" max="500" step="1"></div>
       <div class="field">
-        <label for="rate-min">Service rate (people/min)</label>
+        <label for="rate-min" data-i18n>Service rate (people/min)</label>
         <input type="number" id="rate-min" min="0.5" max="10" step="0.5">
-        <input type="number" id="rate-max" min="0.5" max="10" step="0.5" aria-label="Maximum service rate per minute">
+        <input type="number" id="rate-max" min="0.5" max="10" step="0.5" aria-label="Maximum service rate per minute" data-i18n-aria>
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn secondary" id="btn-refresh">Refresh reading</button>
-        <button class="btn" id="btn-reset">Reset demo</button>
+        <button class="btn secondary" id="btn-refresh" data-i18n>Refresh reading</button>
+        <button class="btn" id="btn-reset" data-i18n>Reset demo</button>
       </div>
       <div class="sub" id="queue-status" style="margin-top:7px"></div>
     </section>
 
     <section class="panel">
-      <h2>Diversion model (upstream)</h2>
+      <h2 data-i18n>Diversion model (upstream)</h2>
       <div id="alg-status" style="margin-bottom:6px"></div>
       <div id="alg-error"></div>
 
-      <h3>Inputs — predicted people in the next hour</h3>
+      <h3 data-i18n>Inputs — predicted people in the next hour</h3>
       <div id="alg-inputs"></div>
-      <p class="sub" style="margin:6px 0 0">Change one value and press Enter: the server re-runs <span class="mono">run_diversion_strategy</span> and the panel reads the new ranking.</p>
+      <p class="sub" style="margin:6px 0 0"><span data-i18n>Change one value and press Enter: the server re-runs</span> <span class="mono">run_diversion_strategy</span> <span data-i18n>and the panel reads the new ranking.</span></p>
 
-      <h3>Ranked candidates for the source spot</h3>
+      <h3 data-i18n>Ranked candidates for the source spot</h3>
       <table class="data" id="alg-table">
         <thead>
           <tr>
-            <th>#</th><th>Candidate</th>
-            <th class="num">Transfer flow</th><th class="num">2 d.p.</th>
-            <th class="num">Coupon</th><th class="num">P(transfer)</th>
-            <th class="num">Spare</th><th class="num">km</th><th>Check</th>
+            <th>#</th><th data-i18n>Candidate</th>
+            <th class="num" data-i18n>Transfer flow</th><th class="num" data-i18n>2 d.p.</th>
+            <th class="num" data-i18n>Coupon</th><th class="num" data-i18n>P(transfer)</th>
+            <th class="num" data-i18n>Spare</th><th class="num" data-i18n>km</th><th data-i18n>Check</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
 
-      <h3>Policy and provenance</h3>
+      <h3 data-i18n>Policy and provenance</h3>
       <div class="sub" id="alg-policy"></div>
       <div class="sub" id="alg-upstream" style="margin-top:6px"></div>
       <details style="margin-top:8px">
-        <summary class="sub" style="cursor:pointer">Raw algorithm output</summary>
+        <summary class="sub" style="cursor:pointer" data-i18n>Raw algorithm output</summary>
         <pre class="raw" id="alg-raw"></pre>
       </details>
     </section>
 
     <section class="panel">
-      <h2>Guided section</h2>
+      <h2 data-i18n>Guided section</h2>
       <div id="guide-state"></div>
 
-      <h3>Umbrella bay sensor simulator</h3>
+      <h3 data-i18n>Umbrella bay sensor simulator</h3>
       <div id="ub-state"></div>
       <div class="row" id="ub-buttons" style="margin-top:8px;flex-wrap:wrap"></div>
 
-      <h3>Ledger</h3>
-      <div id="ub-history" class="sub">No umbrella operation recorded yet.</div>
+      <h3 data-i18n>Ledger</h3>
+      <div id="ub-history" class="sub"><span data-i18n>No umbrella operation recorded yet.</span></div>
     </section>
 
     <section class="panel">
-      <h2>Event log</h2>
+      <h2 data-i18n>Event log</h2>
       <ul class="log" id="log"></ul>
     </section>
   </div>
 
-<script src="/presenter.js"></script>
+<script type="module" src="/presenter.js"></script>
 </body>
 </html>

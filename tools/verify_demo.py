@@ -59,20 +59,12 @@ def main() -> int:
     call(base, "/api/presenter/reset", {})
     snap = call(base, "/api/state")
     alg = snap["presenter"]["algorithm"]
-    pairs = {c["title"]: c for c in alg["candidates"]}
-
-    ok = (
-        abs(pairs["Lake Garden"]["expected_transfer_flow_2dp"] - 9.36) < 1e-9
-        and abs(pairs["Hill Lookout"]["expected_transfer_flow_2dp"] - 0.57) < 1e-9
-    )
+    candidates = alg["candidates"]
     record(
         "algorithm regression",
-        ok,
-        f"Lake Garden {pairs['Lake Garden']['expected_transfer_flow']} -> "
-        f"{pairs['Lake Garden']['expected_transfer_flow_2dp']:.2f}, "
-        f"Hill Lookout {pairs['Hill Lookout']['expected_transfer_flow']} -> "
-        f"{pairs['Hill Lookout']['expected_transfer_flow_2dp']:.2f}, "
-        f"order {alg['ranking']}",
+        [(c["title"], c["expected_transfer_flow_2dp"]) for c in candidates]
+        == [("Main Gate", 8.98), ("Gate 2", 0.87)],
+        ", ".join(f"{c['title']} {c['expected_transfer_flow']} -> {c['expected_transfer_flow_2dp']:.2f}" for c in candidates),
     )
 
     visitor = snap["visitor"]
@@ -83,8 +75,8 @@ def main() -> int:
         f"{visitor['queue']['last_updated_label']}",
     )
     record(
-        "why-Lake-Garden wording",
-        visitor["recommendation"]["reason"] == "Lake Garden has more spare capacity and is a 6-minute walk.",
+        "why-Main-Gate wording",
+        visitor["recommendation"]["reason"] == "Main Gate has more spare capacity and is a 6-minute walk.",
         visitor["recommendation"]["reason"],
     )
 
@@ -92,8 +84,8 @@ def main() -> int:
     changed = flow_snap["presenter"]["algorithm"]
     record(
         "flow edit re-runs the model",
-        changed["ranking"] != alg["ranking"],
-        f"Lake Garden 10 -> 60 people: ranking {alg['ranking']} -> {changed['ranking']}, "
+        changed["ranking"] == ["Gate 2"],
+        f"Main Gate 10 -> 60 people: ranking {alg['ranking']} -> {changed['ranking']}, "
         f"candidates {[c['title'] for c in changed['candidates']]}",
     )
     call(base, "/api/presenter/scenario", {"flows": {"2": 10}})

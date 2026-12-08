@@ -264,7 +264,7 @@ class DemoWorld:
                 "last_tick": None,
                 "cancelled_m": None,
             }
-            self._log("Visitor chose to stay at Cable Car.")
+            self._log(f"Visitor chose to stay at {self.config['station']['title']}.")
             return self.snapshot()
 
     def guide_action(self, action: str) -> Dict[str, Any]:
@@ -653,6 +653,20 @@ class DemoWorld:
 
         return {
             "station": self.config["station"],
+            "map": {
+                "source_id": int(self.config["algorithm"]["source_id"]),
+                "junction": self.config["guidance"]["junction"],
+                "locations": [
+                    {
+                        "id": lid,
+                        "title": loc["title"],
+                        "latitude": loc["latitude"],
+                        "longitude": loc["longitude"],
+                        "open": lid in open_ids,
+                    }
+                    for lid, loc in locations.items()
+                ],
+            },
             "screen": self.config["screen"],
             "simulation_label": "Simulation",
             "weather": {

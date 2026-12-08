@@ -3,112 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visitor panel · Scenic Area Guidance Robot</title>
+<title data-i18n>Visitor panel · Scenic Area Guidance Robot</title>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="device">
+<div class="device" id="device">
   <header>
     <div class="head-left">
-      <span class="pill-sim">Simulation</span>
-      <span class="head-title">Scenic Area Guidance Robot</span>
+      <span class="pill-sim" data-i18n>Simulation</span>
+      <span class="head-title" data-i18n>Scenic Area Guidance Robot</span>
     </div>
-    <span class="head-clock" id="clock">--:--</span>
+    <div class="head-right">
+      <label class="language-picker"><span data-i18n>Language</span><select data-language><option value="en" lang="en">English</option><option value="zh-CN" lang="zh-CN">简体中文</option></select></label>
+      <span class="head-clock" id="clock">--:--</span>
+    </div>
   </header>
 
   <div class="screen" id="screen">
 
     <!-- 1 · destination choice -->
     <section class="view" id="view-home">
-      <div class="weather" id="weather"></div>
-      <div class="card queue" id="queue"></div>
-      <div id="destinations"></div>
+      <div class="split-layout">
+        <div class="view-stack">
+          <div class="weather" id="weather"></div>
+          <div class="card queue" id="queue"></div>
+        </div>
+        <div id="destinations"></div>
+      </div>
       <div class="row">
-        <button class="btn grow2" data-act="stay">Stay at Cable Car</button>
-        <button class="btn secondary" data-act="map">Map</button>
-        <button class="btn secondary" data-act="staff">Staff</button>
+        <button class="btn grow2" data-act="stay" id="stay-button">Stay at Garden kiosk</button>
+        <button class="btn secondary" data-act="map" data-i18n>Map</button>
+        <button class="btn secondary" data-act="staff" data-i18n>Staff</button>
       </div>
       <div id="home-notice"></div>
     </section>
 
     <!-- selected destination -->
     <section class="view" id="view-destination">
-      <button class="link" data-act="home">‹ All destinations</button>
+      <button class="link" data-act="home" data-i18n>‹ All destinations</button>
       <div class="card primary" id="dest-detail"></div>
       <div class="card" id="dest-actions"></div>
       <div id="dest-notice"></div>
     </section>
 
     <!-- 2a · route confirmation -->
-    <section class="view" id="view-confirm">
-      <div class="big-status">Confirm guided section</div>
-      <div class="card" id="confirm-body"></div>
-      <button class="btn primary-btn wide" data-act="guide-confirm" id="btn-confirm">Start guided section</button>
-      <button class="btn wide" data-act="guide-cancel">Cancel</button>
-      <div id="confirm-notice"></div>
+    <section class="view map-view" id="view-confirm">
+      <div class="view-stack map-details">
+        <div class="big-status" data-i18n>Confirm guided section</div>
+        <div class="card" id="confirm-body"></div>
+      </div>
+      <div class="map-frame" id="confirm-map"></div>
+      <div class="view-stack map-actions">
+        <button class="btn primary-btn wide" data-act="guide-confirm" id="btn-confirm" data-i18n>Start guided section</button>
+        <button class="btn wide" data-act="guide-cancel" data-i18n>Cancel</button>
+        <div id="confirm-notice"></div>
+      </div>
     </section>
 
     <!-- 2b · guidance progress -->
-    <section class="view" id="view-moving">
-      <div class="big-status">Robot guiding you</div>
-      <div class="card" id="moving-body"></div>
+    <section class="view map-view" id="view-moving">
+      <div class="view-stack map-details">
+        <div class="big-status" data-i18n>Robot guiding you</div>
+        <div class="card" id="moving-body"></div>
+      </div>
       <div class="map-frame" id="moving-map"></div>
-      <button class="btn danger wide" data-act="guide-cancel">Cancel guided section</button>
+      <button class="btn danger wide map-actions" data-act="guide-cancel" data-i18n>Cancel guided section</button>
     </section>
 
     <!-- 2c · arrival at the junction -->
-    <section class="view" id="view-arrived">
-      <div class="big-status ok">Guided section complete</div>
-      <div class="sub" id="arrived-sub"></div>
+    <section class="view map-view" id="view-arrived">
+      <div class="view-stack map-details">
+        <div class="big-status ok" data-i18n>Guided section complete</div>
+        <div class="sub" id="arrived-sub"></div>
+      </div>
       <div class="map-frame" id="arrived-map"></div>
-      <button class="btn primary-btn wide" data-act="continue-foot">Continue on foot</button>
-      <button class="btn wide" data-act="home">Back to panel</button>
+      <div class="view-stack map-actions">
+        <button class="btn primary-btn wide" data-act="continue-foot" data-i18n>Continue on foot</button>
+        <button class="btn wide" data-act="home" data-i18n>Back to panel</button>
+      </div>
     </section>
 
     <!-- 2d · walking map after handover -->
-    <section class="view" id="view-onfoot">
-      <div class="big-status">Continue on foot</div>
-      <div class="sub" id="onfoot-sub"></div>
+    <section class="view map-view" id="view-onfoot">
+      <div class="view-stack map-details">
+        <div class="big-status" data-i18n>Continue on foot</div>
+        <div class="sub" id="onfoot-sub"></div>
+      </div>
       <div class="map-frame" id="onfoot-map"></div>
-      <button class="btn wide" data-act="home">Done</button>
+      <button class="btn wide map-actions" data-act="home" data-i18n>Done</button>
     </section>
 
     <!-- direct map (never blocked) -->
-    <section class="view" id="view-map">
-      <div class="big-status">Area map</div>
-      <div class="sub" id="map-sub"></div>
+    <section class="view map-view" id="view-map">
+      <div class="view-stack map-details">
+        <div class="big-status" data-i18n>Area map</div>
+        <div class="sub" id="map-sub"></div>
+      </div>
       <div class="map-frame" id="map-frame"></div>
-      <button class="btn wide" data-act="home">Back to panel</button>
+      <button class="btn wide map-actions" data-act="home" data-i18n>Back to panel</button>
     </section>
 
     <!-- 3 · umbrella bay -->
     <section class="view" id="view-umbrella">
       <div class="row-ish">
-        <span class="section-title">Umbrella bay</span>
+        <span class="section-title" data-i18n>Umbrella bay</span>
         <span id="umbrella-weather"></span>
       </div>
-      <div class="slots" id="slots"></div>
-      <div id="umbrella-status"></div>
-      <div class="card" id="umbrella-op"></div>
-      <div class="row" id="umbrella-actions"></div>
-      <button class="link" data-act="home">Back to panel</button>
+      <div class="split-layout">
+        <div class="view-stack">
+          <div class="slots" id="slots"></div>
+          <div id="umbrella-status"></div>
+        </div>
+        <div class="view-stack">
+          <div class="card" id="umbrella-op"></div>
+          <div class="row" id="umbrella-actions"></div>
+        </div>
+      </div>
+      <button class="link" data-act="home" data-i18n>Back to panel</button>
     </section>
 
     <!-- staff assistance -->
     <section class="view" id="view-staff">
-      <div class="section-title">Staff assistance</div>
+      <div class="section-title" data-i18n>Staff assistance</div>
       <div class="card" id="staff-body"></div>
-      <button class="btn wide" data-act="home">Back to panel</button>
+      <button class="btn wide" data-act="home" data-i18n>Back to panel</button>
     </section>
 
   </div>
 
   <footer>
-    <span>Simulated data · no live services</span>
-    <span id="footer-status">Cable Car station</span>
+    <span data-i18n>Simulated data · no live services</span>
+    <span id="footer-status" data-i18n>Garden kiosk</span>
   </footer>
 </div>
 
-<script src="/visitor.js"></script>
+<script type="module" src="/visitor.js"></script>
 </body>
 </html>

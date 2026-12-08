@@ -1,17 +1,20 @@
 /* Presenter console — scenario switches, model inputs, sensor simulator */
+import { initLanguage, message, t } from './i18n.js';
+
 (() => {
   let state = null;
   let inputsBuilt = false;
+  let languageRevision = 0;
   const $ = (id) => document.getElementById(id);
 
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+  const tr = (source, values) => esc(t(source, values));
 
-  /* rebuild interactive nodes only when their data changed */
   const cache = {};
   function changed(key, data, render) {
-    const sig = JSON.stringify(data);
+    const sig = JSON.stringify([languageRevision, data]);
     if (cache[key] === sig) return;
     cache[key] = sig;
     render();
@@ -48,45 +51,63 @@
   }
 
   /* ── rendering ─────────────────────────────────────────────────────── */
-  function renderScenario(p) {
+  function renderScenario(p, syncInputs) {
     setSwitch('sw-rain', p.scenario.weather === 'rain');
     setSwitch('sw-stale', p.scenario.queue_stale);
     setSwitch('sw-maint', p.scenario.maintenance);
     setSwitch('sw-outage', p.scenario.outage);
 
-    if (document.activeElement?.id !== 'queue-count') $('queue-count').value = p.queue.count;
-    if (document.activeElement?.id !== 'rate-min') $('rate-min').value = p.queue.rate_min;
-    if (document.activeElement?.id !== 'rate-max') $('rate-max').value = p.queue.rate_max;
+    if (syncInputs) {
+      if (document.activeElement?.id !== 'queue-count') $('queue-count').value = p.queue.count;
+      if (document.activeElement?.id !== 'rate-min') $('rate-min').value = p.queue.rate_min;
+      if (document.activeElement?.id !== 'rate-max') $('rate-max').value = p.queue.rate_max;
+    }
 
     const wait = p.queue.wait
-      ? `${p.queue.wait.low}–${p.queue.wait.high} min`
-      : 'hidden (stale)';
+      ? t('{low}–{high} min', p.queue.wait)
+      : t('hidden (stale)');
+    const stale = p.scenario.queue_stale;
     $('queue-status').innerHTML = `
-      Reading at <b>${esc(p.queue.updated_at)}</b>, ${p.queue.age_minutes} min old
-      (fresh window ${p.queue.fresh_window_minutes} min) → wait <b>${esc(wait)}</b>.
-      ${p.scenario.queue_stale ? '<span class="badge warn">stale</span>' : '<span class="badge ok">fresh</span>'}`;
+      ${tr('Reading at')} <b>${esc(p.queue.updated_at)}</b>${tr(', {age} min old (fresh window {window} min) → wait', {
+        age: p.queue.age_minutes, window: p.queue.fresh_window_minutes,
+      })} <b>${esc(wait)}</b>${tr('.')}
+      <span class="badge ${stale ? 'warn' : 'ok'}">${stale ? tr('stale') : tr('fresh')}</span>`;
   }
 
-  function renderAlgorithm(p) {
+  function flowLabel(loc, sourceId) {
+    const title = t(loc.title);
+    const label = loc.id === sourceId ? tr('{title} (source)', { title }) : esc(title);
+    const closed = loc.open ? '' : ` · ${tr('closed')}`;
+    return `${label}<small class="sub" style="display:block">${tr('capacity {count}', { count: loc.capacity })}${closed} · ${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)} (WGS84)</small>`;
+  }
+
+  function renderAlgorithm(p, syncInputs) {
     const a = p.algorithm;
     const ok = a.ok !== false;
     $('alg-status').innerHTML = ok
-      ? `<span class="badge ok">call ok</span> <span class="sub">${a.candidates?.length || 0} candidate(s) for ${esc(a.source?.title || '')}, ranked by the upstream return order.</span>`
-      : '<span class="badge bad">call failed</span>';
-    $('alg-error').innerHTML = ok ? '' : `<div class="err">${esc(a.error)}</div>`;
+      ? `<span class="badge ok">${tr('call ok')}</span> <span class="sub">${tr('{count} candidate(s) for {title}, ranked by the upstream return order.', {
+        count: a.candidates?.length || 0, title: t(a.source?.title || ''),
+      })}</span>`
+      : `<span class="badge bad">${tr('call failed')}</span>`;
+    $('alg-error').innerHTML = ok ? '' : `<div class="err">${esc(message(a.error ?? ''))}</div>`;
 
     if (!inputsBuilt) {
       $('alg-inputs').innerHTML = p.inputs.locations.map((loc) => `
         <div class="field">
-          <label for="flow-${loc.id}">${esc(loc.title)}${loc.id === p.inputs.source_id ? ' (source)' : ''}<small class="sub" style="display:block">capacity ${loc.capacity}${loc.open ? '' : ' · closed'}</small></label>
-          <input type="number" id="flow-${loc.id}" data-flow="${loc.id}" min="0" max="9999" step="5" value="${loc.next_hour_flow}">
+          <label for="flow-${esc(loc.id)}" id="flow-label-${esc(loc.id)}">${flowLabel(loc, p.inputs.source_id)}</label>
+          <input type="number" id="flow-${esc(loc.id)}" data-flow="${esc(loc.id)}" min="0" max="9999" step="5" value="${esc(loc.next_hour_flow)}">
         </div>`).join('');
       inputsBuilt = true;
+    } else if (syncInputs) {
+      p.inputs.locations.forEach((loc) => {
+        const input = $(`flow-${loc.id}`);
+        if (input && document.activeElement !== input) input.value = loc.next_hour_flow;
+      });
+    } else {
+      p.inputs.locations.forEach((loc) => {
+        $(`flow-label-${loc.id}`).innerHTML = flowLabel(loc, p.inputs.source_id);
+      });
     }
-    p.inputs.locations.forEach((loc) => {
-      const input = $(`flow-${loc.id}`);
-      if (input && document.activeElement !== input) input.value = loc.next_hour_flow;
-    });
 
     const ref = (p.config.algorithm?.regression_reference) || {};
     const rows = (a.candidates || []).map((c) => {
@@ -100,7 +121,7 @@
       }
       return `<tr class="${c.rank === 1 ? 'highlight' : ''}">
         <td>${c.rank}</td>
-        <td>${esc(c.title)}</td>
+        <td>${tr(c.title)}</td>
         <td class="num">${c.expected_transfer_flow.toFixed(4)}</td>
         <td class="num"><b>${c.expected_transfer_flow_2dp.toFixed(2)}</b></td>
         <td class="num">${c.coupon.toFixed(2)}</td>
@@ -111,15 +132,15 @@
       </tr>`;
     }).join('');
     $('alg-table').querySelector('tbody').innerHTML = rows ||
-      '<tr><td colspan="9" class="sub">No candidate returned.</td></tr>';
+      `<tr><td colspan="9" class="sub">${tr('No candidate returned.')}</td></tr>`;
 
     if (ok && a.policy) {
-      $('alg-policy').innerHTML = `<span class="mono">DiversionPolicy()</span> — safe_ci ${a.policy.safe_ci},
-        α ${a.policy.alpha}, β ${a.policy.beta}, distance limit ${a.policy.distance_km_limit} km,
-        similarity scale ${a.policy.similarity_scale_km} km, max coupon ${a.policy.max_coupon},
-        max diversion probability ${a.policy.max_diversion_prob}.`;
+      $('alg-policy').innerHTML = `<span class="mono">DiversionPolicy()</span> — ${tr(
+        'safe_ci {safe_ci}, α {alpha}, β {beta}, distance limit {distance_km_limit} km, similarity scale {similarity_scale_km} km, max coupon {max_coupon}, max diversion probability {max_diversion_prob}.',
+        a.policy,
+      )}`;
     } else {
-      $('alg-policy').textContent = 'Policy not available while the call fails.';
+      $('alg-policy').textContent = t('Policy not available while the call fails.');
     }
 
     const up = p.config.upstream;
@@ -127,8 +148,8 @@
     $('alg-upstream').innerHTML = `
       <span class="mono">${esc(up.repository)}</span> @ <span class="mono">${esc(up.commit.slice(0, 12))}</span><br>
       <span class="mono">${esc(up.path)}</span> → <span class="mono">${esc(up.entrypoint)}</span><br>
-      vendored in <span class="mono">${esc(up.vendored_path || fp.vendored_path || 'face/app')}</span><br>
-      sha256 <span class="mono">${esc((fp.sha256 || '').slice(0, 16))}…</span> · license ${esc(up.license)} · ${esc(up.policy)}`;
+      ${tr('vendored in')} <span class="mono">${esc(up.vendored_path || fp.vendored_path || 'face/app')}</span><br>
+      sha256 <span class="mono">${esc((fp.sha256 || '').slice(0, 16))}…</span> · ${tr('license {license}', { license: up.license })} · ${tr(up.policy)}`;
 
     $('alg-raw').textContent = JSON.stringify({
       inputs: p.inputs.locations.map((l) => ({ id: l.id, title: l.title, next_hour_flow: l.next_hour_flow, capacity: l.capacity })),
@@ -147,11 +168,11 @@
       on_foot: 'visitor walking on foot',
     }[g.status] || g.status;
     $('guide-state').innerHTML = `
-      <div class="kv"><span>Status</span><b>${esc(label)}</b></div>
-      <div class="kv"><span>Progress</span><b>${g.moved_m.toFixed(1)} / ${g.route_m} m</b></div>
-      <div class="kv"><span>Destination</span><b>${g.destination_id ?? '—'}</b></div>
-      <div class="kv"><span>Speed</span><b>${g.speed_mps} m/s (simulated)</b></div>
-      ${g.cancelled_m !== null ? `<div class="kv"><span>Stopped at</span><b>${g.cancelled_m} m</b></div>` : ''}`;
+      <div class="kv"><span>${tr('Status')}</span><b>${tr(label)}</b></div>
+      <div class="kv"><span>${tr('Progress')}</span><b>${tr('{progress} / {total} m', { progress: g.moved_m.toFixed(1), total: g.route_m })}</b></div>
+      <div class="kv"><span>${tr('Destination')}</span><b>${esc(g.destination_id ?? '—')}</b></div>
+      <div class="kv"><span>${tr('Speed')}</span><b>${tr('{speed} m/s (simulated)', { speed: g.speed_mps })}</b></div>
+      ${g.cancelled_m !== null ? `<div class="kv"><span>${tr('Stopped at')}</span><b>${tr('{distance} m', { distance: g.cancelled_m })}</b></div>` : ''}`;
   }
 
   function renderUmbrella(p) {
@@ -164,49 +185,53 @@
       completed: 'completed (recorded)',
     }[s] || s);
 
+    const operation = op
+      ? tr('{kind} · slot {slot} · {state}', { kind: t(op.kind), slot: op.slot, state: t(stateLabel(op.state)) })
+      : tr('none');
     $('ub-state').innerHTML = `
-      <div class="kv"><span>Umbrellas in bay</span><b>${u.stock} / ${u.slots.length}</b></div>
-      <div class="kv"><span>Held by visitor</span><b>${u.held}</b></div>
-      <div class="kv"><span>Operation</span><b>${op ? `${op.kind} · slot ${op.slot} · ${esc(stateLabel(op.state))}` : 'none'}</b></div>
-      ${u.result ? `<div class="sub" style="margin-top:4px">Last result: <b>${esc(u.result.status)}</b> — ${esc(u.result.message)}</div>` : ''}`;
+      <div class="kv"><span>${tr('Umbrellas in bay')}</span><b>${u.stock} / ${u.slots.length}</b></div>
+      <div class="kv"><span>${tr('Held by visitor')}</span><b>${u.held}</b></div>
+      <div class="kv"><span>${tr('Operation')}</span><b>${operation}</b></div>
+      ${u.result ? `<div class="sub" style="margin-top:4px">${tr('Last result:')} <b>${tr(u.result.status)}</b> — ${esc(message(u.result.message))}</div>` : ''}`;
 
-    const buttons = [];
-    if (!op) {
-      buttons.push('<span class="sub">Start a borrow or return on the visitor panel to arm the sensor.</span>');
-    } else if (op.state === 'awaiting_sensor') {
-      if (op.kind === 'borrow') {
-        buttons.push(`<button class="btn secondary" data-signal="removed" data-op="${op.id}">Simulate umbrella removed (slot ${op.slot})</button>`);
+    changed('ub-buttons', [op?.id, op?.state], () => {
+      let buttons;
+      if (!op) {
+        buttons = `<span class="sub">${tr('Start a borrow or return on the visitor panel to arm the sensor.')}</span>`;
+      } else if (op.state === 'awaiting_sensor') {
+        const borrow = op.kind === 'borrow';
+        const signal = borrow ? 'removed' : 'latch';
+        const label = borrow
+          ? tr('Simulate umbrella removed (slot {slot})', op)
+          : tr('Simulate latch closed + umbrella detected (slot {slot})', op);
+        buttons = `<button class="btn secondary" data-signal="${signal}" data-op="${esc(op.id)}">${label}</button>` +
+          `<button class="btn" data-signal="timeout" data-op="${esc(op.id)}">${tr('Simulate sensor timeout')}</button>`;
+      } else if (op.state === 'sensor_timeout') {
+        buttons = `<span class="sub">${tr('Sensor timeout recorded. The visitor panel asks the visitor to see staff.')}</span>`;
       } else {
-        buttons.push(`<button class="btn secondary" data-signal="latch" data-op="${op.id}">Simulate latch closed + umbrella detected (slot ${op.slot})</button>`);
+        buttons = `<span class="sub">${tr('Operation recorded — ledger updated. Start the next borrow or return on the visitor panel.')}</span>`;
       }
-      buttons.push(`<button class="btn" data-signal="timeout" data-op="${op.id}">Simulate sensor timeout</button>`);
-    } else if (op.state === 'sensor_timeout') {
-      buttons.push('<span class="sub">Sensor timeout recorded. The visitor panel asks the visitor to see staff.</span>');
-    } else {
-      buttons.push('<span class="sub">Operation recorded — ledger updated. Start the next borrow or return on the visitor panel.</span>');
-    }
-    changed('ub-buttons', [op && op.id, op && op.state], () => {
-      $('ub-buttons').innerHTML = buttons.join('');
+      $('ub-buttons').innerHTML = buttons;
     });
 
     changed('ub-history', u.history, () => {
       $('ub-history').innerHTML = u.history.length
-        ? u.history.map((h) => `<div class="kv"><span>${esc(h.confirmed_at)} · ${esc(h.kind)} slot ${h.slot}</span><b>stock ${h.stock_after} · held ${h.held_after}</b></div>`).join('')
-        : '<span class="sub">No umbrella operation recorded yet.</span>';
+        ? u.history.map((h) => `<div class="kv"><span>${esc(h.confirmed_at)} · ${tr('{kind} slot {slot}', { kind: t(h.kind), slot: h.slot })}</span><b>${tr('stock {stock} · held {held}', { stock: h.stock_after, held: h.held_after })}</b></div>`).join('')
+        : `<span class="sub">${tr('No umbrella operation recorded yet.')}</span>`;
     });
   }
 
   function renderEvents(p) {
     changed('events', p.events, () => {
-      $('log').innerHTML = p.events.map((e) => `<li><time>${esc(e.time)}</time><span>${esc(e.text)}</span></li>`).join('');
+      $('log').innerHTML = p.events.map((e) => `<li><time>${esc(e.time)}</time><span>${esc(message(e.text))}</span></li>`).join('');
     });
   }
 
-  function render() {
+  function render(syncInputs = true) {
     if (!state) return;
     const p = state.presenter;
-    renderScenario(p);
-    renderAlgorithm(p);
+    renderScenario(p, syncInputs);
+    renderAlgorithm(p, syncInputs);
     renderGuide(p);
     renderUmbrella(p);
     renderEvents(p);
@@ -251,6 +276,10 @@
     post('/api/presenter/umbrella/sensor', { op_id: btn.dataset.op, signal: btn.dataset.signal });
   });
 
+  initLanguage(() => {
+    languageRevision += 1;
+    render(false);
+  });
   poll();
   setInterval(poll, 700);
 })();

@@ -1,14 +1,14 @@
 {
   "screen": {
-    "css_width": 420,
-    "css_height": 588,
+    "css_width": 640,
+    "css_height": 480,
     "pixel_ratio": 2,
-    "note": "1:1.4 portrait window, reference Task 6.1 panel 300 x 420 mm"
+    "note": "4:3 landscape visitor panel"
   },
   "station": {
     "id": 1,
-    "title": "Cable Car",
-    "subtitle": "Lower station panel"
+    "title": "Garden kiosk",
+    "subtitle": "Simulated queue terminal at Nanshan Botanical Garden"
   },
   "queue": {
     "count": 24,
@@ -29,7 +29,8 @@
     "speed_mps": 5.0,
     "segments": 5,
     "junction_label": "Junction",
-    "note": "Robot only covers the 50 m from the station to the junction"
+    "junction": { "latitude": 29.5569488, "longitude": 106.6238126 },
+    "note": "Robot only covers the simulated 50 m from the kiosk to the handover point"
   },
   "umbrella_bay": {
     "rows": 2,
@@ -45,11 +46,11 @@
   },
   "algorithm": {
     "source_id": 1,
-    "regression_reference": { "2": 9.36, "3": 0.57 },
+    "regression_reference": { "2": 8.98, "3": 0.87 },
     "locations": [
-      { "id": 1, "title": "Cable Car", "latitude": 30.0, "longitude": 110.0, "capacity": 100, "next_hour_flow": 90, "open": true },
-      { "id": 2, "title": "Lake Garden", "latitude": 30.0, "longitude": 110.004, "capacity": 100, "next_hour_flow": 10, "open": true },
-      { "id": 3, "title": "Hill Lookout", "latitude": 30.0, "longitude": 110.01, "capacity": 100, "next_hour_flow": 35, "open": true }
+      { "id": 1, "title": "Garden kiosk", "latitude": 29.5565768, "longitude": 106.6235724, "capacity": 100, "next_hour_flow": 90, "open": true },
+      { "id": 2, "title": "Main Gate", "latitude": 29.5593808, "longitude": 106.6264089, "capacity": 100, "next_hour_flow": 10, "open": true },
+      { "id": 3, "title": "Gate 2", "latitude": 29.5577214, "longitude": 106.6205962, "capacity": 100, "next_hour_flow": 35, "open": true }
     ],
     "note": "next_hour_flow is the simulation-supplied prediction for the next hour"
   },
