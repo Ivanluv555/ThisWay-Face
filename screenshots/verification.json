@@ -1,0 +1,190 @@
+{
+  "base": "http://127.0.0.1:8770",
+  "generated_at": "2026-12-08T19:41:09",
+  "checks": [
+    {
+      "check": "algorithm regression",
+      "ok": true,
+      "detail": "Lake Garden 9.3577 -> 9.36, Hill Lookout 0.5742 -> 0.57, order ['Lake Garden', 'Hill Lookout']"
+    },
+    {
+      "check": "queue wait range",
+      "ok": true,
+      "detail": "Estimated wait 8–12 min for 24 people at 2–3 people/min; Last updated 19:40"
+    },
+    {
+      "check": "why-Lake-Garden wording",
+      "ok": true,
+      "detail": "Lake Garden has more spare capacity and is a 6-minute walk."
+    },
+    {
+      "check": "flow edit re-runs the model",
+      "ok": true,
+      "detail": "Lake Garden 10 -> 60 people: ranking ['Lake Garden', 'Hill Lookout'] -> ['Hill Lookout'], candidates ['Hill Lookout']"
+    },
+    {
+      "check": "stale queue reading",
+      "ok": true,
+      "detail": "Queue update pending, age 8.0 min, recommendation ok, staff notes 1"
+    },
+    {
+      "check": "algorithm outage fallback",
+      "ok": true,
+      "detail": "Simulated outage: the diversion model call was blocked by the presenter switch."
+    },
+    {
+      "check": "cancel guided section",
+      "ok": true,
+      "detail": "cancelled at 6.1 m of 50 m (moved 6.1 m before cancelling)"
+    },
+    {
+      "check": "maintenance pauses movement",
+      "ok": true,
+      "detail": "status paused, moved 6.1 m at pause, 6.1 -> 6.1 m after 1.5 s with maintenance on"
+    },
+    {
+      "check": "guidance resumes and arrives",
+      "ok": true,
+      "detail": "status arrived, moved 50.0 m"
+    },
+    {
+      "check": "maintenance blocks new guidance",
+      "ok": true,
+      "detail": "Guided section disabled during umbrella bay maintenance"
+    },
+    {
+      "check": "rain exposes borrow entry",
+      "ok": true,
+      "detail": "raining=True, stock 4/6, can_borrow=True"
+    },
+    {
+      "check": "borrow assigns an occupied slot",
+      "ok": true,
+      "detail": "slot 1 assigned, stock still 4 before sensor confirmation"
+    },
+    {
+      "check": "confirm before the sensor does not move stock",
+      "ok": true,
+      "detail": "Waiting for the slot sensor (presenter triggers it)."
+    },
+    {
+      "check": "borrow decrements stock once",
+      "ok": true,
+      "detail": "stock 4 -> 3, held 1, slot 1"
+    },
+    {
+      "check": "repeated confirm is idempotent",
+      "ok": true,
+      "detail": "Already recorded — stock unchanged. (stock 3)"
+    },
+    {
+      "check": "return restores stock once",
+      "ok": true,
+      "detail": "slot 1: stock 3 -> 4, held 0"
+    },
+    {
+      "check": "dry weather hides borrowing",
+      "ok": true,
+      "detail": "borrow entry hidden while weather is clear (return stays visible for held umbrellas)"
+    }
+  ],
+  "all_ok": true,
+  "algorithm": {
+    "ok": true,
+    "source": {
+      "id": 1,
+      "title": "Cable Car",
+      "next_hour_flow": 90.0,
+      "capacity": 100.0,
+      "safe_flow": 50.0,
+      "flow_before": 90.0,
+      "flow_after": 80.07,
+      "ci_before": 9.0,
+      "ci_after": 8.0068
+    },
+    "policy": {
+      "class": "DiversionPolicy()",
+      "safe_ci": 5.0,
+      "alpha": 1.0,
+      "beta": 1.0,
+      "distance_km_limit": 12.0,
+      "similarity_scale_km": 5.0,
+      "max_coupon": 80.0,
+      "max_diversion_prob": 0.45
+    },
+    "ranking": [
+      "Lake Garden",
+      "Hill Lookout"
+    ],
+    "candidates": [
+      {
+        "rank": 1,
+        "id": 2,
+        "title": "Lake Garden",
+        "coupon": 47.4038,
+        "final_prob": 0.104,
+        "expected_transfer_flow": 9.3577,
+        "expected_transfer_flow_2dp": 9.36,
+        "next_hour_flow": 10.0,
+        "capacity": 100.0,
+        "ci_before": 1.0,
+        "ci_after": 1.9358,
+        "flow_after": 19.36,
+        "safe_flow": 50.0,
+        "spare_capacity": 40.0,
+        "distance_km": 0.3852
+      },
+      {
+        "rank": 2,
+        "id": 3,
+        "title": "Hill Lookout",
+        "coupon": 15.8365,
+        "final_prob": 0.0064,
+        "expected_transfer_flow": 0.5742,
+        "expected_transfer_flow_2dp": 0.57,
+        "next_hour_flow": 35.0,
+        "capacity": 100.0,
+        "ci_before": 3.5,
+        "ci_after": 3.5574,
+        "flow_after": 35.57,
+        "safe_flow": 50.0,
+        "spare_capacity": 15.0,
+        "distance_km": 0.963
+      }
+    ],
+    "flow_before_after": [
+      {
+        "spotId": 1,
+        "spotTitle": "Cable Car",
+        "flowBefore": 90.0,
+        "flowAfter": 80.07,
+        "ciBefore": 9.0,
+        "ciAfter": 8.0068
+      },
+      {
+        "spotId": 2,
+        "spotTitle": "Lake Garden",
+        "flowBefore": 10.0,
+        "flowAfter": 19.36,
+        "ciBefore": 1.0,
+        "ciAfter": 1.9358
+      },
+      {
+        "spotId": 3,
+        "spotTitle": "Hill Lookout",
+        "flowBefore": 35.0,
+        "flowAfter": 35.57,
+        "ciBefore": 3.5,
+        "ciAfter": 3.5574
+      }
+    ],
+    "upstream": {
+      "repository": "https://github.com/Ivanluv555/ThisWay",
+      "path": "backend/cidi-model/app/predictor.py",
+      "vendored_path": "face/vendor/cidi_model/app/predictor.py",
+      "absolute_path": "C:\\Users\\ivanl\\Projects\\ThisWay\\face\\vendor\\cidi_model\\app\\predictor.py",
+      "sha256": "40f7554614c368fb8dba5b1dbafcfb0c9cf221aea96c930614f45c05396ecd6f",
+      "license": "Apache-2.0"
+    }
+  }
+}

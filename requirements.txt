@@ -1,0 +1,7 @@
+# Runtime dependencies of the demo server and the reused upstream model
+# (backend/cidi-model/app/predictor.py imports all of these at module load).
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.9.1
+torch==2.15.0
+pydantic==2.14.4

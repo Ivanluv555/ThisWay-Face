@@ -1,0 +1,4 @@
+-r requirements.txt
+# Only needed to regenerate the Task 8.1 figures
+playwright==1.65.3
+pillow==13.0.0

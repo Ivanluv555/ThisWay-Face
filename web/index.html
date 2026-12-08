@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visitor panel · Scenic Area Guidance Robot</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="device">
+  <header>
+    <div class="head-left">
+      <span class="pill-sim">Simulation</span>
+      <span class="head-title">Scenic Area Guidance Robot</span>
+    </div>
+    <span class="head-clock" id="clock">--:--</span>
+  </header>
+
+  <div class="screen" id="screen">
+
+    <!-- 1 · destination choice -->
+    <section class="view" id="view-home">
+      <div class="weather" id="weather"></div>
+      <div class="card queue" id="queue"></div>
+      <div id="destinations"></div>
+      <div class="row">
+        <button class="btn grow2" data-act="stay">Stay at Cable Car</button>
+        <button class="btn secondary" data-act="map">Map</button>
+        <button class="btn secondary" data-act="staff">Staff</button>
+      </div>
+      <div id="home-notice"></div>
+    </section>
+
+    <!-- selected destination -->
+    <section class="view" id="view-destination">
+      <button class="link" data-act="home">‹ All destinations</button>
+      <div class="card primary" id="dest-detail"></div>
+      <div class="card" id="dest-actions"></div>
+      <div id="dest-notice"></div>
+    </section>
+
+    <!-- 2a · route confirmation -->
+    <section class="view" id="view-confirm">
+      <div class="big-status">Confirm guided section</div>
+      <div class="card" id="confirm-body"></div>
+      <button class="btn primary-btn wide" data-act="guide-confirm" id="btn-confirm">Start guided section</button>
+      <button class="btn wide" data-act="guide-cancel">Cancel</button>
+      <div id="confirm-notice"></div>
+    </section>
+
+    <!-- 2b · guidance progress -->
+    <section class="view" id="view-moving">
+      <div class="big-status">Robot guiding you</div>
+      <div class="card" id="moving-body"></div>
+      <div class="map-frame" id="moving-map"></div>
+      <button class="btn danger wide" data-act="guide-cancel">Cancel guided section</button>
+    </section>
+
+    <!-- 2c · arrival at the junction -->
+    <section class="view" id="view-arrived">
+      <div class="big-status ok">Guided section complete</div>
+      <div class="sub" id="arrived-sub"></div>
+      <div class="map-frame" id="arrived-map"></div>
+      <button class="btn primary-btn wide" data-act="continue-foot">Continue on foot</button>
+      <button class="btn wide" data-act="home">Back to panel</button>
+    </section>
+
+    <!-- 2d · walking map after handover -->
+    <section class="view" id="view-onfoot">
+      <div class="big-status">Continue on foot</div>
+      <div class="sub" id="onfoot-sub"></div>
+      <div class="map-frame" id="onfoot-map"></div>
+      <button class="btn wide" data-act="home">Done</button>
+    </section>
+
+    <!-- direct map (never blocked) -->
+    <section class="view" id="view-map">
+      <div class="big-status">Area map</div>
+      <div class="sub" id="map-sub"></div>
+      <div class="map-frame" id="map-frame"></div>
+      <button class="btn wide" data-act="home">Back to panel</button>
+    </section>
+
+    <!-- 3 · umbrella bay -->
+    <section class="view" id="view-umbrella">
+      <div class="row-ish">
+        <span class="section-title">Umbrella bay</span>
+        <span id="umbrella-weather"></span>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div id="umbrella-status"></div>
+      <div class="card" id="umbrella-op"></div>
+      <div class="row" id="umbrella-actions"></div>
+      <button class="link" data-act="home">Back to panel</button>
+    </section>
+
+    <!-- staff assistance -->
+    <section class="view" id="view-staff">
+      <div class="section-title">Staff assistance</div>
+      <div class="card" id="staff-body"></div>
+      <button class="btn wide" data-act="home">Back to panel</button>
+    </section>
+
+  </div>
+
+  <footer>
+    <span>Simulated data · no live services</span>
+    <span id="footer-status">Cable Car station</span>
+  </footer>
+</div>
+
+<script src="/visitor.js"></script>
+</body>
+</html>

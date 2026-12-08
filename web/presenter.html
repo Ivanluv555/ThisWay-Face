@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presenter console · Scenic Area Guidance Robot</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body class="console">
+  <h1>Presenter console — Scenic Area Guidance Robot</h1>
+  <p class="lead">
+    Scenario switches, model inputs and the umbrella-bay sensor simulator. Everything is simulated.
+    <a href="/" target="_blank" rel="noreferrer">Open the visitor panel ↗</a>
+  </p>
+
+  <div class="console-grid">
+    <section class="panel">
+      <h2>Scenario</h2>
+      <div class="switch-row">
+        <div>Rain<small class="hint">Rain shows the umbrella entry on the visitor panel</small></div>
+        <button class="switch" id="sw-rain" aria-pressed="false" aria-label="Toggle rain"></button>
+      </div>
+      <div class="switch-row">
+        <div>Stale queue reading<small class="hint">Hides the wait range behind “Queue update pending”</small></div>
+        <button class="switch" id="sw-stale" aria-pressed="false" aria-label="Toggle stale queue"></button>
+      </div>
+      <div class="switch-row">
+        <div>Umbrella bay maintenance<small class="hint">Disables guidance and umbrella operations; pauses a running guided section</small></div>
+        <button class="switch" id="sw-maint" aria-pressed="false" aria-label="Toggle maintenance"></button>
+      </div>
+      <div class="switch-row">
+        <div>Algorithm outage<small class="hint">Forces the recommendation call to fail</small></div>
+        <button class="switch" id="sw-outage" aria-pressed="false" aria-label="Toggle algorithm outage"></button>
+      </div>
+
+      <h3>Queue terminal</h3>
+      <div class="field"><label for="queue-count">People in line</label><input type="number" id="queue-count" min="0" max="500" step="1"></div>
+      <div class="field">
+        <label for="rate-min">Service rate (people/min)</label>
+        <input type="number" id="rate-min" min="0.5" max="10" step="0.5">
+        <input type="number" id="rate-max" min="0.5" max="10" step="0.5" aria-label="Maximum service rate per minute">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn secondary" id="btn-refresh">Refresh reading</button>
+        <button class="btn" id="btn-reset">Reset demo</button>
+      </div>
+      <div class="sub" id="queue-status" style="margin-top:7px"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Diversion model (upstream)</h2>
+      <div id="alg-status" style="margin-bottom:6px"></div>
+      <div id="alg-error"></div>
+
+      <h3>Inputs — predicted people in the next hour</h3>
+      <div id="alg-inputs"></div>
+      <p class="sub" style="margin:6px 0 0">Change one value and press Enter: the server re-runs <span class="mono">run_diversion_strategy</span> and the panel reads the new ranking.</p>
+
+      <h3>Ranked candidates for the source spot</h3>
+      <table class="data" id="alg-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Candidate</th>
+            <th class="num">Transfer flow</th><th class="num">2 d.p.</th>
+            <th class="num">Coupon</th><th class="num">P(transfer)</th>
+            <th class="num">Spare</th><th class="num">km</th><th>Check</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <h3>Policy and provenance</h3>
+      <div class="sub" id="alg-policy"></div>
+      <div class="sub" id="alg-upstream" style="margin-top:6px"></div>
+      <details style="margin-top:8px">
+        <summary class="sub" style="cursor:pointer">Raw algorithm output</summary>
+        <pre class="raw" id="alg-raw"></pre>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>Guided section</h2>
+      <div id="guide-state"></div>
+
+      <h3>Umbrella bay sensor simulator</h3>
+      <div id="ub-state"></div>
+      <div class="row" id="ub-buttons" style="margin-top:8px;flex-wrap:wrap"></div>
+
+      <h3>Ledger</h3>
+      <div id="ub-history" class="sub">No umbrella operation recorded yet.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Event log</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+
+<script src="/presenter.js"></script>
+</body>
+</html>

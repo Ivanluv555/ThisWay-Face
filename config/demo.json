@@ -1,0 +1,66 @@
+{
+  "screen": {
+    "css_width": 420,
+    "css_height": 588,
+    "pixel_ratio": 2,
+    "note": "1:1.4 portrait window, reference Task 6.1 panel 300 x 420 mm"
+  },
+  "station": {
+    "id": 1,
+    "title": "Cable Car",
+    "subtitle": "Lower station panel"
+  },
+  "queue": {
+    "count": 24,
+    "service_rate_per_min": [2, 3],
+    "fresh_window_minutes": 5,
+    "long_wait_minutes": 15,
+    "low_crowd_percent": 30,
+    "high_crowd_percent": 65,
+    "note": "Wait range = ceil(count / max rate) .. ceil(count / min rate); both rates and the freshness window are demo parameters"
+  },
+  "walking_routes": {
+    "note": "Separately configured simulated walking routes (not part of the upstream model)",
+    "2": { "minutes": 6, "distance_m": 430 },
+    "3": { "minutes": 12, "distance_m": 950 }
+  },
+  "guidance": {
+    "route_m": 50,
+    "speed_mps": 5.0,
+    "segments": 5,
+    "junction_label": "Junction",
+    "note": "Robot only covers the 50 m from the station to the junction"
+  },
+  "umbrella_bay": {
+    "rows": 2,
+    "cols": 3,
+    "initial_slots": [
+      { "id": 1, "umbrella": true, "latch_closed": true },
+      { "id": 2, "umbrella": true, "latch_closed": true },
+      { "id": 3, "umbrella": false, "latch_closed": false },
+      { "id": 4, "umbrella": true, "latch_closed": true },
+      { "id": 5, "umbrella": true, "latch_closed": true },
+      { "id": 6, "umbrella": false, "latch_closed": false }
+    ]
+  },
+  "algorithm": {
+    "source_id": 1,
+    "regression_reference": { "2": 9.36, "3": 0.57 },
+    "locations": [
+      { "id": 1, "title": "Cable Car", "latitude": 30.0, "longitude": 110.0, "capacity": 100, "next_hour_flow": 90, "open": true },
+      { "id": 2, "title": "Lake Garden", "latitude": 30.0, "longitude": 110.004, "capacity": 100, "next_hour_flow": 10, "open": true },
+      { "id": 3, "title": "Hill Lookout", "latitude": 30.0, "longitude": 110.01, "capacity": 100, "next_hour_flow": 35, "open": true }
+    ],
+    "note": "next_hour_flow is the simulation-supplied prediction for the next hour"
+  },
+  "upstream": {
+    "repository": "https://github.com/Ivanluv555/ThisWay",
+    "commit": "bde098a2ea3a96b82de076a127ee363e259b3c37",
+    "path": "backend/cidi-model/app/predictor.py",
+    "vendored_path": "face/vendor/cidi_model/app/predictor.py",
+    "entrypoint": "run_diversion_strategy",
+    "models_path": "backend/cidi-model/app/models.py",
+    "license": "Apache-2.0",
+    "policy": "DiversionPolicy() defaults"
+  }
+}
