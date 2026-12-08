@@ -2,12 +2,55 @@
 
 *Scenic Area Guidance & Crowd Evacuation Robot* 的游客面板演示实现：重庆南山植物园的两个门、一个模拟入园排队终端，以及一台只引导 50 m 到交接点的模拟机器人。游客面板和演示者控制台默认使用英文，均可切换为简体中文。
 
-游客面板以 **640 × 480 CSS px（4:3 横屏）** 为基准，截图按 2 倍设备像素导出为 **1280 × 960 px**。窗口较小时面板保持 4:3，内容改为单列并可在面板内滚动。页眉的 `SIMULATION` 徽标与页脚 `Simulated data · no live services` 在每个界面常驻。演示者控制台保留原布局。
+## 1. 快速启动
 
-## 1. 目录
+需要 **Git、Python 3.15.2 和浏览器**（已在 Windows + Python 3.15.2 验证）。只需克隆本仓库，不用另外启动 ThisWay 后端，也不用安装 Node.js、配置 API 密钥或安装截图工具。首次安装依赖需要联网，`torch` 等包下载较大；安装后可离线运行。
 
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/Ivanluv555/ThisWay-Face.git
+cd ThisWay-Face
+python --version  # 确认当前命令使用 Python 3.15.2
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe server.py
 ```
-face/
+
+**macOS / Linux**（同样需要能安装锁定依赖的 Python 3.15.2 环境）
+
+```sh
+git clone https://github.com/Ivanluv555/ThisWay-Face.git
+cd ThisWay-Face
+python3.15 --version
+python3.15 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python server.py
+```
+
+如果已经克隆，直接在包含 `server.py` 的仓库根目录执行，不用再次克隆。服务启动后保持终端运行，在浏览器打开：
+
+| 地址 | 用途 |
+| --- | --- |
+| [游客面板](http://127.0.0.1:8770/) | 查看排队时间和推荐，点 **Map** 查看大门和二号门 |
+| [演示者控制台](http://127.0.0.1:8770/presenter) | 刷新队列读数、切换雨天、模拟检修或重置演示 |
+| [健康检查](http://127.0.0.1:8770/healthz) | 返回 `{"ok": true}` 表示 HTTP 服务已启动 |
+| [状态快照](http://127.0.0.1:8770/api/state) | 查看当前演示状态与算法输出 |
+
+建议同时打开前两个页面：在控制台点 **Refresh reading / 刷新读数** 或打开 **Rain / 雨天**，游客面板会随轮询更新。两页顶部均可用 **Language / 语言** 切换简体中文和英文，浏览器会记住选择，不会重置演示。
+
+**常见问题**
+
+- 不要双击 `web/index.html`：页面需要从运行中的 `server.py` 读取状态。
+- 如果提示找不到模块，请用上面创建的虚拟环境解释器重新运行 `-m pip install -r requirements.txt`；若提示没有匹配版本，先核对 Python 版本和平台是否支持其中的锁定版本。
+- 如果 8770 端口已占用，在启动命令末尾加 `--port 9000`，浏览器地址也改用 9000。停止服务按 `Ctrl+C`。
+
+## 2. 项目结构
+
+游客面板以 **640 × 480 CSS px（4:3 横屏）** 为基准，截图按 2 倍设备像素导出为 **1280 × 960 px**。窗口较小时，内容改为单列并可在面板内滚动。
+
+```text
+ThisWay-Face/
 ├─ vendor/cidi_model/      # 上游算法逐字节副本：app/{__init__,models,predictor}.py + LICENSE
 │                          #   + PROVENANCE.md（提交号、sha256、更新步骤）
 ├─ server.py               # 标准库 HTTP 服务：静态页面 + JSON 接口
@@ -21,17 +64,9 @@ face/
 └─ screenshots/            # 交付图片 + manifest.json
 ```
 
-## 2. 依赖与安装
+## 3. 运行依赖与数据来源
 
-已在 Windows + Python **3.15.2** 上实测。
-
-```powershell
-cd face
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-`requirements.txt`（运行演示所需，版本为实测版本）：
+[`requirements.txt`](requirements.txt) 锁定的运行依赖：
 
 | 包 | 版本 | 用途 |
 | --- | --- | --- |
@@ -41,41 +76,9 @@ python -m venv .venv
 | torch | 2.15.0 | 上游模型依赖（`predictor.py` 顶层导入） |
 | pydantic | 2.14.4 | 上游 `app/models.py` 数据模型 |
 
-截图工具另装（`requirements-screenshots.txt`，含 `playwright==1.65.3`、`pillow==13.0.0`）：
+算法源码已内置，出处、提交号与更新步骤见 [PROVENANCE.md](vendor/cidi_model/PROVENANCE.md)。底图在本地渲染 [OpenStreetMap 的园区边界](https://www.openstreetmap.org/way/249650768)和[南山公园路](https://www.openstreetmap.org/way/412587731)的简化几何。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 ODbL 1.0；路线和开放状态仅用于演示。
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-screenshots.txt
-.\.venv\Scripts\python.exe -m playwright install chromium   # 若下载不可用，脚本会自动退回系统 Edge/Chrome
-```
-
-首次安装后完全离线运行：不依赖微信登录、在线地图服务、天气服务、远程数据库或实体设备。底图在本地渲染 [OpenStreetMap 的园区边界](https://www.openstreetmap.org/way/249650768)和[南山公园路](https://www.openstreetmap.org/way/412587731)的简化几何。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 ODbL 1.0。
-
-### 2.1 独立运行（不依赖 ThisWay 仓库）
-
-`face/` 是自包含项目：算法以源码副本形式放在 `vendor/cidi_model/`，运行期不读取 `backend/`。
-
-* 可以整个目录拷到仓库以外的任意路径，按上面同样的命令建 venv、装依赖、启动；
-* 上游只在本机检出，用于**核对**副本是否一致（`Get-FileHash`），不是运行前提；
-* 出处、提交号、四个文件的 sha256 与升级步骤见 [vendor/cidi_model/PROVENANCE.md](vendor/cidi_model/PROVENANCE.md)。
-
-原版 Demo 已在父目录无 `backend/` 的临时目录验证过独立运行。新版仍使用同一份内置算法，新增的 OSM 底图也随项目一同复制。
-
-## 3. 启动
-
-```powershell
-.\.venv\Scripts\python.exe server.py            # 默认 127.0.0.1:8770
-.\.venv\Scripts\python.exe server.py --port 9000 --host 0.0.0.0
-```
-
-| 用途 | 地址 |
-| --- | --- |
-| 游客面板 | <http://127.0.0.1:8770/> |
-| 演示者视图 | <http://127.0.0.1:8770/presenter> |
-| 快照接口 | <http://127.0.0.1:8770/api/state> |
-
-两个页面共享同一份演示状态，演示者改场景时游客面板 700 ms 内跟随刷新。
-
-在任一页面的顶部选择 **Language → 简体中文** 或 **语言 → English**，无需刷新。浏览器会记住选择，同一浏览器已打开的两个页面也会同步切换；演示状态不变。翻译词条在 `web/i18n-visitor.js`、`web/i18n-presenter.js` 和 `web/i18n-messages.js` 中，原始算法 JSON 和接口仍保留原样，便于调试。
+翻译词条在 [游客面板](web/i18n-visitor.js)、[演示者控制台](web/i18n-presenter.js)和[状态消息](web/i18n-messages.js)字典中。语言设置只影响界面，原始算法 JSON 和接口保持不变。
 
 ## 4. 初始场景与重置
 
@@ -100,7 +103,7 @@ python -m venv .venv
 
 ## 6. 推荐算法接入与核对
 
-**复用方式**：`vendor/cidi_model/` 是上游 `backend/cidi-model/` 的**逐字节副本**（`app/__init__.py`、`app/models.py`、`app/predictor.py`，外加 `LICENSE` 与 `PROVENANCE.md`）。`algorithm_bridge.py` 只从这份本地副本 `import`，运行期完全不读仓库里的 `backend/`，所以 `face/` 可以整体拷到仓库外独立运行（已实测，见第 9 节）。
+**复用方式**：[algorithm_bridge.py](algorithm_bridge.py) 只导入本仓库内置的 [算法源码副本](vendor/cidi_model/)，不需要检出或运行上游 `backend/`。
 
 | 项 | 值 |
 | --- | --- |
@@ -159,16 +162,15 @@ python -m venv .venv
 
 原图（未拼接单帧）在 `screenshots/raw/`，同一次运行的算法结果与伞仓台账在 `screenshots/manifest.json`，演示者视图全景在 `screenshots/presenter-console.png`。
 
-重新生成（服务需已在运行）：
+仅在需要重新生成截图时安装额外依赖。保持服务运行，在另一个终端进入仓库根目录（Windows 示例）：
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-screenshots.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe tools\capture_screenshots.py
-# 指定浏览器：--channel msedge / --channel chrome
 ```
 
-脚本会先重置演示，从接口读取面板尺寸与像素倍率（默认 640 × 480、2x），再用 Playwright 抓取面板，最后用 Pillow 拼接并加英文图注。
-
-> 本次环境中 `playwright install chromium` 的浏览器包下载未能完成（约 780 MB 下载中断、缺 `chrome-headless-shell.exe`），脚本按内置顺序退回系统 Microsoft Edge 158 完成抓取，因此上面三张图来自同一次可在任意浏览器复现的演示。有 Chromium 包时脚本优先使用内置 Chromium。
+如果已装 Edge 或 Chrome，可以跳过 Chromium 下载，在截图命令后加 `--channel msedge` 或 `--channel chrome`。若服务没用默认端口，用 `--base http://127.0.0.1:9000` 指定地址。脚本会重置演示并覆盖现有截图，按接口给出的尺寸导出面板，再拼接英文图注。
 
 ## 9. 原 Task 8.1 实测存档
 
